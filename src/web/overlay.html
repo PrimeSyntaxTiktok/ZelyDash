@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+  <title>ZelyDash Overlay</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body class="overlay">
+  <div class="ov-root" id="root"></div>
+  <div class="ov-toolbar" id="toolbar">
+    <b>Placement des overlays</b>
+    <select id="tbProfile"></select>
+    <button class="btn" id="tbAdd">+ Widgets</button>
+    <label class="small muted"><input type="checkbox" id="tbSnap"> Aimanter</label>
+    <span class="sep"></span>
+    <label class="small muted" title="Cochée : la même transparence pour tous les widgets. Décochée : réglage par widget (clic droit)."><input type="checkbox" id="tbGlobal"> Transparence globale</label>
+    <input type="range" id="tbOpacity" min="0.15" max="1" step="0.05" style="width:110px">
+    <span class="small" id="tbOpVal" style="min-width:38px">85 %</span>
+    <span class="sep"></span>
+    <span class="small muted">Glisser = déplacer · molette / poignée = taille · clic droit = options · Échap = terminer</span>
+    <button class="btn primary" id="tbDone">Terminer</button>
+  </div>
+  <script src="js/core.js"></script>
+  <script src="js/widgets.js"></script>
+  <script src="js/overlay.js"></script>
+</body>
+</html>

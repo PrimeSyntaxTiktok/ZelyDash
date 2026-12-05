@@ -1,0 +1,100 @@
+{
+  "name": "zelydash",
+  "productName": "ZelyDash",
+  "version": "1.0.0",
+  "description": "ZelyDash — tableau de bord, overlays et copilote vocal pour Euro Truck Simulator 2 / American Truck Simulator",
+  "main": "src/main/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "demo": "electron . --demo",
+    "build:bridge": "dotnet publish bridge -c Release -o bin --nologo",
+    "dist": "electron-builder --win nsis",
+    "release": "electron-builder --win nsis --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.18.0"
+  },
+  "author": "PrimeSyntaxTiktok",
+  "homepage": "https://github.com/PrimeSyntaxTiktok/ZelyDash",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PrimeSyntaxTiktok/ZelyDash.git"
+  },
+  "build": {
+    "appId": "com.zelydash.app",
+    "productName": "ZelyDash",
+    "copyright": "ZelyDash",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "src/**/*",
+      "assets/icon.png",
+      "package.json",
+      "!**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "bin/telemetry-bridge.exe",
+        "to": "bin/telemetry-bridge.exe"
+      },
+      {
+        "from": "resources",
+        "to": "resources",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "asar": true,
+    "compression": "normal",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "artifactName": "ZelyDash-Setup-${version}.${ext}",
+      "executableName": "ZelyDash"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "ZelyDash",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
+      "uninstallDisplayName": "ZelyDash",
+      "language": "1036",
+      "installerLanguages": [
+        "fr_FR"
+      ],
+      "multiLanguageInstaller": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "PrimeSyntaxTiktok",
+        "repo": "ZelyDash",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

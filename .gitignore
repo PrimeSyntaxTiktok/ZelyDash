@@ -1,0 +1,10 @@
+node_modules/
+dist/
+bin/
+bridge/bin/
+bridge/obj/
+resources/piper/
+resources/voices/
+frame.json
+*.log
+.claude/

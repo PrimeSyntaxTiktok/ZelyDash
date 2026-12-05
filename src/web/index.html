@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' ws: wss:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZelyDash</title>
+  <link rel="icon" href="img/logo.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="titlebar">
+    <div class="logo"><img src="img/logo.png" alt=""><span>Zely<b>Dash</b></span></div>
+    <div class="status" id="stBox"><span class="dot" id="stDot"></span><span id="stText">Connexion…</span></div>
+    <span class="pill" id="stGame" title="Jeu détecté">–</span>
+    <span class="pill" id="stClock" title="Heure dans le jeu">--:--</span>
+    <div class="spacer"></div>
+  </header>
+  <div class="app">
+    <nav class="side" id="nav">
+      <div class="nav-group">Conduite</div>
+      <a data-page="dash" class="active"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v10H3zM13 3h8v6h-8zM13 11h8v10h-8zM3 15h8v6H3z"/></svg><span>Tableau de bord</span></a>
+      <a data-page="overlays"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 4h20v14H2zm2 2v10h16V6zM5 7h6v4H5zM14 12h5v3h-5zM8 20h8v2H8z"/></svg><span>Overlays en jeu</span></a>
+      <a data-page="alerts"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6V11a6 6 0 0 0-5-5.9V4a1 1 0 0 0-2 0v1.1A6 6 0 0 0 6 11v5l-2 2v1h16v-1z"/></svg><span>Alertes &amp; voix</span></a>
+      <div class="nav-group">Suivi</div>
+      <a data-page="stats"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 21V3h2v16h16v2zM7 17v-6h3v6zm5 0V7h3v10zm5 0v-9h3v9z"/></svg><span>Statistiques</span></a>
+      <a data-page="history"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 2 4.9l-1.4 1.4A9 9 0 1 0 13 3zm-1 5v5l4.2 2.5.8-1.3-3.5-2.1V8z"/></svg><span>Historique</span></a>
+      <a data-page="map"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M15 5 9 3 3 5v16l6-2 6 2 6-2V3zm0 13.9-6-2V5.1l6 2z"/></svg><span>Tracé GPS</span></a>
+      <div class="nav-group">Application</div>
+      <a data-page="settings"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1L11 21h4l.4-2.9a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span>Paramètres</span></a>
+      <a data-page="raw"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 4 2 12l6 8 1.6-1.2L4.5 12l5.1-6.8zm8 0-1.6 1.2 5.1 6.8-5.1 6.8L16 20l6-8z"/></svg><span>Données brutes</span></a>
+      <div class="foot">
+        <button class="update-chip hidden" id="navUpdate">Mise à jour disponible</button>
+        <span id="navFoot">ZelyDash</span>
+      </div>
+    </nav>
+    <main>
+      <!-- ============================================ Tableau de bord -->
+      <section class="page active" id="page-dash">
+        <div class="page-head">
+          <div><h1>Tableau de bord</h1><p class="lead">Toutes les infos de ton camion en direct.</p></div>
+          <div class="spacer"></div>
+          <button class="btn" id="dashCustomize">Choisir les widgets</button>
+        </div>
+        <div id="dashBanner"></div>
+        <div class="panel hidden" id="dashCustom">
+          <div class="panel-head"><h2>Widgets affichés</h2><span class="spacer"></span><button class="btn" id="dashCustomClose">Terminé</button></div>
+          <p class="muted small">Active ce que tu veux voir. Astuce : tu peux aussi glisser-déposer les cartes pour changer leur ordre, et utiliser ⇔ pour changer leur largeur.</p>
+          <div id="dashCustomList"></div>
+        </div>
+        <div class="grid" id="dashGrid"></div>
+      </section>
+
+      <!-- ============================================ Overlays -->
+      <section class="page" id="page-overlays">
+        <div class="page-head">
+          <div><h1>Overlays en jeu</h1><p class="lead">Des petits panneaux affichés par-dessus le jeu pendant que tu conduis.</p></div>
+          <div class="spacer"></div>
+          <button class="btn primary big" id="ovEdit">Placer les widgets à l'écran</button>
+        </div>
+        <div class="tip">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>
+          <div>Pour voir les overlays dans le jeu, règle l'affichage d'ETS2 sur <b>Plein écran fenêtré</b> (ou <b>Fenêtré</b>) dans Options → Graphismes. En plein écran exclusif, Windows ne peut rien afficher par-dessus.</div>
+        </div>
+        <div class="cols2">
+          <div class="panel">
+            <h2>Général</h2>
+            <div class="srows" id="ovGeneral"></div>
+          </div>
+          <div class="panel">
+            <h2>Transparence</h2>
+            <div class="srows" id="ovOpacity"></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Profil</h2>
+            <select id="ovProfile"></select>
+            <span class="spacer"></span>
+            <button class="btn" id="ovNewProfile">Nouveau</button><button class="btn" id="ovDupProfile">Dupliquer</button><button class="btn" id="ovRenProfile">Renommer</button><button class="btn danger" id="ovDelProfile">Supprimer</button>
+          </div>
+          <p class="muted small">Un profil = une disposition de widgets. Change de profil en jeu avec <span class="keys" id="hkProfile"></span>. Affiche/masque les overlays avec <span class="keys" id="hkToggle"></span> et ouvre le mode placement avec <span class="keys" id="hkEdit"></span>.</p>
+          <div id="ovList"></div>
+        </div>
+      </section>
+
+      <!-- ============================================ Alertes -->
+      <section class="page" id="page-alerts">
+        <div class="page-head">
+          <div><h1>Alertes &amp; voix</h1><p class="lead">Ton copilote te prévient uniquement quand c'est utile.</p></div>
+          <div class="spacer"></div>
+          <button class="btn" id="alertTest">Écouter un exemple</button>
+        </div>
+        <div class="cols2">
+          <div class="panel"><h2>Voix du copilote</h2><div class="srows" id="alertOut"></div></div>
+          <div class="panel"><h2>Choix de la voix</h2><p class="muted small">Voix neuronales hors ligne : naturelles et sans connexion. Siwis est incluse ; les autres se téléchargent en un clic.</p><div id="voiceList"></div></div>
+        </div>
+        <div class="panel"><h2>Quand me prévenir ?</h2><div class="srows" id="alertRules"></div></div>
+      </section>
+
+      <!-- ============================================ Statistiques -->
+      <section class="page" id="page-stats">
+        <div class="page-head">
+          <div><h1>Statistiques</h1><p class="lead">Calculées à partir de tes livraisons enregistrées.</p></div>
+          <div class="spacer"></div>
+          <select id="statRange"><option value="1">Aujourd'hui</option><option value="7">7 jours</option><option value="30" selected>30 jours</option><option value="365">1 an</option><option value="0">Tout</option></select>
+        </div>
+        <div class="stats" id="statTiles"></div>
+        <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(420px,1fr))">
+          <div class="card chartbox"><div class="card-head">Revenus nets par jour</div><canvas id="chartIncome"></canvas></div>
+          <div class="card"><div class="card-head">Répartition des dépenses</div><div id="expBreak"></div></div>
+          <div class="card"><div class="card-head">Top cargaisons</div><div id="topCargo"></div></div>
+          <div class="card"><div class="card-head">Top destinations</div><div id="topCities"></div></div>
+          <div class="card"><div class="card-head">Amendes par type</div><div id="topFines"></div></div>
+          <div class="card"><div class="card-head">Meilleures livraisons</div><div id="bestJobs"></div></div>
+        </div>
+      </section>
+
+      <!-- ============================================ Historique -->
+      <section class="page" id="page-history">
+        <div class="page-head">
+          <div><h1>Historique</h1><p class="lead">Livraisons, amendes, péages, pleins… enregistrés automatiquement.</p></div>
+        </div>
+        <div class="toolbar">
+          <select id="histFilter"><option value="">Tous les événements</option><option value="delivered">Livraisons</option><option value="cancelled">Annulations</option><option value="fine">Amendes</option><option value="toll">Péages</option><option value="ferry">Ferries</option><option value="train">Trains</option><option value="refuel">Pleins</option><option value="jobStarted">Missions acceptées</option></select>
+          <input type="text" id="histSearch" placeholder="Rechercher (ville, cargaison…)">
+          <div class="spacer"></div>
+          <a class="btn" href="/api/history.csv" download>Exporter (Excel)</a>
+          <button class="btn" id="histExport">Sauvegarder</button>
+          <button class="btn" id="histImport">Restaurer</button>
+          <button class="btn danger" id="histClear">Tout effacer</button>
+          <input type="file" id="histFile" accept=".json" class="hidden">
+        </div>
+        <div class="panel flush"><div class="tblwrap"><table class="tbl" id="histTable"></table></div></div>
+      </section>
+
+      <!-- ============================================ Carte -->
+      <section class="page" id="page-map">
+        <div class="page-head"><div><h1>Tracé GPS</h1><p class="lead">Ton trajet depuis le lancement de ZelyDash. Molette pour zoomer, ⤢ pour tout afficher.</p></div></div>
+        <div class="card" id="bigMap"></div>
+        <div class="grid" style="margin-top:14px" id="mapSide"></div>
+      </section>
+
+      <!-- ============================================ Données brutes -->
+      <section class="page" id="page-raw">
+        <div class="page-head"><div><h1>Données brutes</h1><p class="lead">Pour les curieux : toutes les valeurs envoyées par le jeu (<span id="rawCount">0</span> valeurs), en direct.</p></div></div>
+        <div class="toolbar">
+          <input type="text" id="rawSearch" placeholder="Filtrer (ex : wear, trailers.0, fuel)">
+          <label class="check"><input type="checkbox" id="rawWheels"> inclure roues &amp; tableaux longs</label>
+          <div class="spacer"></div>
+          <button class="btn" id="rawPause">Figer</button>
+          <button class="btn" id="rawCopy">Copier JSON</button>
+        </div>
+        <div class="panel raw" id="rawTree"></div>
+      </section>
+
+      <!-- ============================================ Paramètres -->
+      <section class="page" id="page-settings">
+        <div class="page-head"><div><h1>Paramètres</h1><p class="lead">Tout est enregistré automatiquement.</p></div><div class="spacer"></div><button class="btn" id="setWizard">Relancer l'assistant</button></div>
+        <div class="tabs" id="setTabs">
+          <button data-tab="game" class="active">Jeu &amp; plugin</button>
+          <button data-tab="units">Unités</button>
+          <button data-tab="look">Apparence</button>
+          <button data-tab="keys">Raccourcis</button>
+          <button data-tab="updates">Mises à jour</button>
+          <button data-tab="adv">Avancé</button>
+        </div>
+        <div class="tab active" data-tab="game"><div id="pluginBox"></div></div>
+        <div class="tab" data-tab="units"><div class="panel"><h2>Unités</h2><div class="presets" id="unitPresets"></div><div class="srows" id="setUnits"></div></div><div class="panel"><h2>Économie</h2><div class="srows" id="setEco"></div></div></div>
+        <div class="tab" data-tab="look"><div class="panel"><h2>Apparence</h2><div class="srows" id="setTheme"></div></div></div>
+        <div class="tab" data-tab="keys"><div class="panel"><h2>Raccourcis clavier</h2><p class="muted small">Fonctionnent même en jeu. Clique dans une case puis appuie sur la combinaison voulue (Retour arrière pour effacer).</p><div class="srows" id="setKeys"></div></div></div>
+        <div class="tab" data-tab="updates"><div class="panel"><h2>Mises à jour</h2><div id="updateBox"></div><div class="srows" id="setUpdates"></div></div></div>
+        <div class="tab" data-tab="adv">
+          <div class="panel"><h2>Tablette / téléphone</h2><div class="srows" id="setLan"></div><div id="lanUrls" style="margin-top:10px"></div></div>
+          <div class="panel"><h2>Avancé</h2><div class="srows" id="setAdv"></div>
+            <div class="btnrow"><button class="btn" id="advRestart">Relancer la lecture du jeu</button><button class="btn" id="advData">Ouvrir le dossier des données</button><button class="btn" id="advTrace">Effacer le tracé GPS</button><button class="btn" id="advVoiceCache">Vider le cache de la voix</button></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ============================================ Assistant de premier lancement -->
+  <div class="wizard hidden" id="wizard">
+    <div class="wz-card">
+      <div class="wz-steps" id="wzSteps"></div>
+      <div class="wz-body" id="wzBody"></div>
+      <div class="wz-foot">
+        <button class="btn ghost" id="wzSkip">Passer l'assistant</button>
+        <span class="spacer"></span>
+        <button class="btn" id="wzPrev">Retour</button>
+        <button class="btn primary" id="wzNext">Suivant</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/core.js"></script>
+  <script src="js/widgets.js"></script>
+  <script src="js/dashboard.js"></script>
+</body>
+</html>
