@@ -272,7 +272,7 @@ async function onAction(action, args) {
     case 'updateState': return updater.state;
     case 'checkUpdate': return updater.check();
     case 'downloadUpdate': updater.download(); return true;
-    case 'installUpdate': return updater.install();
+    case 'installUpdate': saveAll('avant-maj'); return updater.install();
     case 'appInfo': return { version: app.getVersion(), packaged: app.isPackaged, data: app.getPath('userData') };
     case 'finishSetup': applySettings({ firstRunDone: true }); return true;
     case 'openPluginFolder': if (args.dir) shell.openPath(args.dir); return true;
@@ -336,6 +336,7 @@ app.whenReady().then(async () => {
     if (raw.overlay && raw.overlay.profiles) merged.overlay.profiles = raw.overlay.profiles;
   });
   history = new JsonFile(dir, 'history.json', { events: [] });
+  settings.backup('demarrage'); history.backup('demarrage');
   if (!Array.isArray(history.data.events)) history.data.events = [];
 
   telemetry = new Telemetry({ settings, history });
@@ -384,7 +385,13 @@ ipcMain.handle('app:openPath', (_e, p) => shell.openPath(p));
 ipcMain.on('win:minimize', e => BrowserWindow.fromWebContents(e.sender)?.minimize());
 
 app.on('second-instance', () => createDashboard(true));
-app.on('before-quit', () => { quitting = true; });
+// Écrit immédiatement réglages et historique sur le disque (+ copie de secours si tag)
+function saveAll(tag) {
+  if (settings) { settings.save(true); if (tag) settings.backup(tag); }
+  if (history) { history.save(true); if (tag) history.backup(tag); }
+}
+
+app.on('before-quit', () => { quitting = true; saveAll(); });
 app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   if (telemetry) telemetry.stop();

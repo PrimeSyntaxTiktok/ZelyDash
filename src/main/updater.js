@@ -4,6 +4,14 @@
 const { app } = require('electron');
 const EventEmitter = require('events');
 
+// Notes de version (HTML généré par GitHub depuis release-notes/vX.Y.Z.md) : [{ version, html }], la plus récente d'abord
+function notesOf(info) {
+  const n = info.releaseNotes;
+  if (Array.isArray(n)) return n.filter(x => x && x.note).map(x => ({ version: x.version, html: String(x.note) }));
+  if (typeof n === 'string' && n.trim()) return [{ version: info.version, html: n }];
+  return [];
+}
+
 class Updater extends EventEmitter {
   constructor() {
     super();
@@ -16,8 +24,9 @@ class Updater extends EventEmitter {
     const au = this.au;
     au.autoDownload = false;
     au.autoInstallOnAppQuit = true;
+    au.fullChangelog = true;   // notes de toutes les versions manquées, pas seulement la dernière
     au.on('checking-for-update', () => this.set({ status: 'checking', error: null }));
-    au.on('update-available', i => this.set({ status: 'available', available: { version: i.version, notes: typeof i.releaseNotes === 'string' ? i.releaseNotes : '', date: i.releaseDate } }));
+    au.on('update-available', i => this.set({ status: 'available', available: { version: i.version, notes: notesOf(i), date: i.releaseDate } }));
     au.on('update-not-available', () => this.set({ status: 'uptodate' }));
     au.on('download-progress', p => this.set({ status: 'downloading', progress: p.percent / 100 }));
     au.on('update-downloaded', () => this.set({ status: 'ready', progress: 1 }));

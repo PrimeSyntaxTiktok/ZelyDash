@@ -639,6 +639,30 @@
 
   // ------------------------------------------------------------------ mises à jour
   let upd = null;
+  // Notes de version : on ne garde que du texte et une mise en forme simple (titres, listes, gras…)
+  const NOTE_TAGS = new Set(['H1', 'H2', 'H3', 'H4', 'P', 'UL', 'OL', 'LI', 'STRONG', 'B', 'EM', 'I', 'CODE', 'BR']);
+  function cleanNotes(html) {
+    const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    const walk = node => {
+      for (const c of [...node.childNodes]) {
+        if (c.nodeType === 3) continue;
+        if (c.nodeType !== 1) { c.remove(); continue; }
+        walk(c);
+        if (!NOTE_TAGS.has(c.tagName)) { c.replaceWith(...c.childNodes); continue; }
+        for (const a of [...c.attributes]) c.removeAttribute(a.name);
+      }
+    };
+    doc.body.querySelectorAll('script, style, template, iframe, object, embed, noscript, svg, math').forEach(e => e.remove());
+    walk(doc.body);
+    // le titre « ZelyDash x.y.z » est déjà affiché au-dessus
+    doc.body.querySelectorAll('h1, h2').forEach(h => { if (/^\s*ZelyDash\s+\d/i.test(h.textContent)) h.remove(); });
+    return doc.body.innerHTML;
+  }
+  function notesHtml(s) {
+    const list = (s.available && s.available.notes) || [];
+    if (!Array.isArray(list) || !list.length) return '';
+    return `<div class="relnotes"><div class="rn-title">Ce qui change</div>${list.map(n => `<div class="rn"><div class="rn-v">Version ${F.esc(n.version || '')}</div>${cleanNotes(n.html)}</div>`).join('')}</div>`;
+  }
   async function refreshUpdate() { try { upd = await Core.action('updateState'); } catch {} renderUpdate(); }
   function renderUpdate() {
     const s = upd || { status: 'idle' };
@@ -663,7 +687,8 @@
       ${s.status === 'downloading' ? `<div class="meter sm" style="margin-top:8px"><div class="fill" style="width:${((s.progress || 0) * 100).toFixed(0)}%"></div></div>` : ''}</div>
       ${s.status === 'available' ? '<button class="btn primary" data-u="download">Télécharger et installer</button>' : ''}
       ${s.status === 'ready' ? '<button class="btn primary" data-u="install">Redémarrer maintenant</button>' : ''}
-      ${['idle', 'uptodate', 'error'].includes(s.status) ? '<button class="btn" data-u="check">Rechercher</button>' : ''}</div>`;
+      ${['idle', 'uptodate', 'error'].includes(s.status) ? '<button class="btn" data-u="check">Rechercher</button>' : ''}</div>
+      ${['available', 'downloading', 'ready'].includes(s.status) ? notesHtml(s) : ''}`;
     box.querySelectorAll('[data-u]').forEach(b => b.onclick = () => {
       const a = b.dataset.u;
       if (a === 'check') Core.action('checkUpdate');
@@ -674,9 +699,7 @@
   Core.on('update', m => { upd = m.state; renderUpdate(); if (m.state.status === 'ready') toast('Mise à jour prête : redémarre ZelyDash pour l\'installer.', 'ok'); });
   Core.on('goto', m => showPage('settings', m.page));
   $('#navUpdate').onclick = () => {
-    if (upd && upd.status === 'available') Core.action('downloadUpdate');
-    if (upd && upd.status === 'ready') Core.action('installUpdate');
-    showPage('settings', 'updates');
+    showPage('settings', 'updates');   // on affiche d'abord ce qui change ; l'installation se lance depuis le bouton
   };
 
   // ------------------------------------------------------------------ assistant de premier lancement
