@@ -381,18 +381,28 @@
   });
 
   reg({
-    id: 'nav', name: 'Navigation', cat: 'Livraison', desc: 'Distance restante, temps estimé, heure d\'arrivée (jeu), limitation.',
+    id: 'nav', name: 'Navigation', cat: 'Livraison', desc: 'Distance restante, temps réel restant, heure d\'arrivée réelle et dans le jeu, limitation.',
     create(el) {
       el.innerHTML = `<div class="w-nav"><div class="nav-dist"><b data-k="d">–</b><span data-k="du"></span></div>
-        <div class="kv2"><div><span>Temps restant</span><b data-k="t">–</b></div><div><span>Arrivée (jeu)</span><b data-k="eta">–</b></div>
+        <div class="kv2"><div><span>Temps restant (réel)</span><b data-k="rt">–</b></div><div><span>Arrivée (heure réelle)</span><b data-k="reta">–</b></div>
+        <div><span>Temps restant (jeu)</span><b data-k="t">–</b></div><div><span>Arrivée (jeu)</span><b data-k="eta">–</b></div>
         <div><span>Limitation</span><b data-k="lim">–</b></div><div><span>Progression</span><b data-k="prog">–</b></div></div>
         <div class="meter sm"><div class="fill" data-k="bar"></div></div></div>`;
       const r = refs(el);
+      // Le temps du jeu défile plus vite que le temps réel (échelle ≈ 19 sur route en ETS2, 20 en ATS, 3 en ville).
+      // L'estimation du GPS (en temps de jeu) est divisée par l'échelle des routes (la plus grande observée).
+      let maxScale = 0, game = null;
       return {
         update(f) {
           if (!f) return;
           const n = f.nav, has = n.distance > 1;
+          if (f.sdk.game !== game) { game = f.sdk.game; maxScale = 0; }
+          const sc = Number(f.game.scale) || 0;
+          if (sc > maxScale && sc < 100) maxScale = sc;
+          const realMin = has ? n.time / Math.max(maxScale, game === 'ats' ? 20 : 19) / 60 : null;
           txt(r.d, has ? F.n(U.dist(n.distance), n.distance < 10000 ? 1 : 0) : '–'); txt(r.du, has ? U.distUnit() : 'Aucun itinéraire');
+          txt(r.rt, has ? (realMin < 1 ? '< 1 min' : realMin < 60 ? `${Math.round(realMin)} min` : F.duration(realMin)) : '–');
+          if (has) { const at = new Date(Date.now() + realMin * 60000); txt(r.reta, `${F.pad(at.getHours())}:${F.pad(at.getMinutes())}`); } else txt(r.reta, '–');
           txt(r.t, has ? F.duration(n.time / 60) : '–');
           txt(r.eta, has ? `${F.gameDayShort(f.game.timeAbs + n.time / 60)} ${F.gameClock(Math.round(f.game.timeAbs + n.time / 60))}` : '–');
           const lim = U.speed(n.speedLimit); txt(r.lim, lim > 1 ? `${Math.round(lim)} ${U.speedUnit()}` : '–');

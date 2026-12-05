@@ -164,7 +164,7 @@ class DemoSource {
         hook: [0, 1.1, 3.2],
         pos: { x: s.x, y: s.y + Math.sin(s.x / 300) * 8, z: s.z, heading: s.heading, pitch: Math.sin(s.x / 200) * 0.005, roll: 0 }
       },
-      nav: { distance: onJob ? s.routeDist : 0, time: onJob ? s.routeDist / 22 : 0, speedLimit: s.limit },
+      nav: { distance: onJob ? s.routeDist : 0, time: onJob ? s.routeDist / 22 * 19 : 0, speedLimit: s.limit },
       job: onJob ? {
         onJob: true, cargo: j.cargo[1], cargoId: j.cargo[0], cargoMass: j.cargo[2], cargoDamage: s.cargoDamage, cargoLoaded: true, special: false,
         market: 'freight_market', income: j.income, deliveryTime: j.deliveryTime, startingTime: j.start, finishedTime: 0, plannedDistanceKm: j.planned,

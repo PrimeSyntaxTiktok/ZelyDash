@@ -1,7 +1,7 @@
 {
   "name": "zelydash",
   "productName": "ZelyDash",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "ZelyDash — tableau de bord, overlays et copilote vocal pour Euro Truck Simulator 2 / American Truck Simulator",
   "main": "src/main/main.js",
   "private": true,
