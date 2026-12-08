@@ -9,6 +9,7 @@ const { Server } = require('./server');
 const { Tts } = require('./tts');
 const { checkGames, installPlugin } = require('./plugins');
 const { Updater } = require('./updater');
+const { ForegroundWatcher } = require('./foreground');
 
 // Dossier de données alternatif (tests) : ETS2DASH_DATA=C:\chemin
 app.setName('ZelyDash');
@@ -25,7 +26,7 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 app.commandLine.appendSwitch('disable-renderer-backgrounding');
 app.commandLine.appendSwitch('disable-background-timer-throttling');
 
-let settings, history, telemetry, server, tts, updater;
+let settings, history, telemetry, server, tts, updater, foreground;
 let dashboardWin = null, overlayWin = null, tray = null;
 let overlayManual = true;   // basculé par le raccourci
 let overlayEdit = false;
@@ -141,6 +142,8 @@ function overlayShouldShow() {
   const st = telemetry.status();
   if (o.hideWhenDisconnected && !(st.connected && st.sdkActive)) return false;
   if (o.hideWhenPaused && st.paused) return false;
+  // hors du jeu et hors de ZelyDash (navigateur, bureau, autre logiciel…) : rien à l'écran
+  if (o.onlyInGame !== false && foreground && !foreground.allowsOverlay()) return false;
   return true;
 }
 
@@ -280,7 +283,7 @@ async function onAction(action, args) {
     case 'displays': return screen.getAllDisplays().map((d, i) => ({ id: d.id, label: `Écran ${i + 1} — ${d.size.width}×${d.size.height}${d.id === screen.getPrimaryDisplay().id ? ' (principal)' : ''}` }));
     case 'debugWindows': {
       const d = targetDisplay();
-      return { display: d.bounds, workArea: d.workArea, scale: d.scaleFactor, overlay: overlayWin ? overlayWin.getBounds() : null, overlayContent: overlayWin ? overlayWin.getContentBounds() : null, visible: overlayWin ? overlayWin.isVisible() : false };
+      return { foreground: foreground ? { ...foreground.state(), allows: foreground.allowsOverlay() } : null, display: d.bounds, workArea: d.workArea, scale: d.scaleFactor, overlay: overlayWin ? overlayWin.getBounds() : null, overlayContent: overlayWin ? overlayWin.getContentBounds() : null, visible: overlayWin ? overlayWin.isVisible() : false };
     }
     case 'testAlert': {
       const n = { id: 'test-' + Date.now(), level: 'warn', title: 'Test d\'alerte', text: 'Voici à quoi ressemble une alerte', speak: 'Attention, la vitesse est limitée à 90.', sound: true };
@@ -352,6 +355,15 @@ app.whenReady().then(async () => {
   telemetry.on('trace', pt => server.broadcast({ t: 'tracePt', pt }));
   telemetry.start();
 
+  foreground = new ForegroundWatcher();
+  let fgTimer = null;
+  foreground.on('change', () => {
+    clearTimeout(fgTimer);
+    // petit délai avant de masquer pour éviter un clignotement pendant Alt+Tab
+    if (foreground.allowsOverlay()) updateOverlayVisibility(); else fgTimer = setTimeout(updateOverlayVisibility, 350);
+  });
+  if (!HEADLESS) foreground.start();
+
   console.log(`[ZelyDash] serveur sur ${server.urls().join(' ')}`);
   if (HEADLESS) return;
 
@@ -396,6 +408,7 @@ app.on('will-quit', () => {
   globalShortcut.unregisterAll();
   if (telemetry) telemetry.stop();
   if (tts) tts.stop();
+  if (foreground) foreground.stop();
   if (settings) settings.save(true);
   if (history) history.save(true);
 });

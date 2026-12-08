@@ -239,6 +239,7 @@
     field(g, 'Afficher les overlays', 'overlay.enabled', 'switch', { hint: 'Interrupteur général.' });
     field(g, 'Masquer quand le jeu est fermé', 'overlay.hideWhenDisconnected', 'switch', { hint: 'Les overlays n\'apparaissent que pendant que tu joues.' });
     field(g, 'Masquer pendant la pause', 'overlay.hideWhenPaused', 'switch');
+    field(g, 'Seulement dans le jeu ou ZelyDash', 'overlay.onlyInGame', 'switch', { hint: 'Les overlays disparaissent dès que tu passes sur une autre fenêtre (navigateur, bureau, Discord…) et reviennent quand tu retournes dans le jeu.' });
     const disp = field(g, 'Écran', 'overlay.displayId', 'select', { number: false, options: [['null', 'Écran principal']], hint: 'Si tu as plusieurs écrans : celui où tourne le jeu.' });
     disp.onchange = () => setSetting('overlay.displayId', disp.value === 'null' ? null : Number(disp.value));
     Core.action('displays').then(list => {

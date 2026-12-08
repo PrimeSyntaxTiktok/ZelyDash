@@ -25,6 +25,7 @@ const DEFAULT_SETTINGS = {
     displayId: null,
     hideWhenDisconnected: true,
     hideWhenPaused: false,
+    onlyInGame: true,        // masqués quand on est ailleurs que dans le jeu ou ZelyDash
     fps: 20,
     snap: true,
     globalOpacity: { enabled: false, value: 0.85 },

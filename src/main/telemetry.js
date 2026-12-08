@@ -435,4 +435,4 @@ class Telemetry extends EventEmitter {
   }
 }
 
-module.exports = { Telemetry, FINE_LABELS };
+module.exports = { Telemetry, FINE_LABELS, bridgePath };

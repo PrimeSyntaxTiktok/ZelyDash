@@ -1,9 +1,10 @@
-// ETS2 Dashboard - Telemetry bridge
+// ZelyDash - Telemetry bridge
 // Lit la mémoire partagée "Local\SCSTelemetry" exposée par le plugin scs-telemetry.dll
 // (RenCloud / truckermudgeon scs-sdk-plugin, révision 12) et écrit une trame JSON par ligne sur stdout.
 // Layout : scs-telemetry/inc/scs-telemetry-common.hpp (taille 21600 octets, 14 zones).
 
 using System.Buffers.Binary;
+using System.Runtime.InteropServices;
 using System.IO.MemoryMappedFiles;
 using System.Text;
 using System.Text.Json;
@@ -50,6 +51,49 @@ static class J
     public static JsonArray Arr(IEnumerable<string> v) { var a = new JsonArray(); foreach (var x in v) a.Add(x); return a; }
 }
 
+// Fenêtre au premier plan : sert à n'afficher les overlays que dans le jeu ou dans ZelyDash.
+static class Foreground
+{
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageNameW(IntPtr h, uint flags, StringBuilder name, ref uint size);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    const uint PROCESS_QUERY_LIMITED_INFORMATION = 0x1000;
+
+    static string ExeOf(uint pid)
+    {
+        var h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid);
+        if (h == IntPtr.Zero) return "";
+        try
+        {
+            var sb = new StringBuilder(1024); uint size = (uint)sb.Capacity;
+            return QueryFullProcessImageNameW(h, 0, sb, ref size) ? Path.GetFileName(sb.ToString()).ToLowerInvariant() : "";
+        }
+        finally { CloseHandle(h); }
+    }
+
+    // Écrit {"t":"fg","pid":…,"exe":"…"} à chaque changement (et toutes les 5 s), jusqu'à la fermeture de stdin.
+    public static int Run(StreamWriter stdout)
+    {
+        uint lastPid = uint.MaxValue; IntPtr lastHwnd = IntPtr.Zero; var lastEmit = DateTime.MinValue;
+        while (true)
+        {
+            var hwnd = GetForegroundWindow();
+            uint pid = 0;
+            if (hwnd != IntPtr.Zero) GetWindowThreadProcessId(hwnd, out pid);
+            if (pid != lastPid || hwnd != lastHwnd || (DateTime.UtcNow - lastEmit).TotalSeconds >= 5)
+            {
+                var exe = pid != 0 ? ExeOf(pid) : "";
+                stdout.WriteLine("{\"t\":\"fg\",\"pid\":" + pid + ",\"exe\":\"" + exe.Replace("\\", "").Replace("\"", "") + "\"}");
+                stdout.Flush();
+                lastPid = pid; lastHwnd = hwnd; lastEmit = DateTime.UtcNow;
+            }
+            Thread.Sleep(200);
+        }
+    }
+}
+
 static class Program
 {
     const string MapName = @"Local\SCSTelemetry";
@@ -76,6 +120,7 @@ static class Program
 
         // Arrêt propre quand le processus parent ferme stdin
         _ = Task.Run(() => { try { Console.OpenStandardInput().CopyTo(Stream.Null); } catch { } Environment.Exit(0); });
+        if (args.Contains("--foreground")) return Foreground.Run(stdout);
 
         while (true)
         {
